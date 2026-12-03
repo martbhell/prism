@@ -96,28 +96,32 @@ Linux, and elsewhere exit 3 with kind missing_dependency before any rank connect
 ## `prism run`
 
 ```text
-usage: prism run [-h] [--target PATH] [--set K=V] [--params FILE] [--job FILE] [--profile NAME]
-                 [--out DIR] [--json]
+usage: prism run [-h] [--target PATH] [--set K=V] [--params FILE] [--job FILE]
+                 [--promise PROPERTY] [--profile NAME] [--out DIR] [--json]
                  scenario
 
 positional arguments:
-  scenario        scenario name, as `list` prints it
+  scenario            scenario name, as `list` prints it
 
 options:
-  -h, --help      show this help message and exit
-  --target PATH   the directory to benchmark, required without --job; each rank expands $VAR and
-                  ${VAR} in it from its environment, and the run works in a fresh subdirectory of
-                  it
-  --set K=V       set scenario param K, repeatable; V is read as JSON when it parses, else as
-                  text, such as bytes_per_op=4KiB
-  --params FILE   a JSON object of scenario params, under any --set
-  --job FILE      a job file, which sets the scenario, its params, the target, and the rank count,
-                  so it takes no --target, --set, --params, or --profile
-  --profile NAME  a run profile; quick sets duration_s to 30 unless it defaults to null, and
-                  events to 1, each only when the scenario has it and neither --set nor --params
-                  sets it
-  --out DIR       where rank 0 writes <run_id>.json (default: ./prism-out)
-  --json          print the record, or an error, as JSON
+  -h, --help          show this help message and exit
+  --target PATH       the directory to benchmark, required without --job; each rank expands $VAR
+                      and ${VAR} in it from its environment, and the run works in a fresh
+                      subdirectory of it
+  --set K=V           set scenario param K, repeatable; V is read as JSON when it parses, else as
+                      text, such as bytes_per_op=4KiB
+  --params FILE       a JSON object of scenario params, under any --set
+  --job FILE          a job file, which sets the scenario, its params, the target, and the rank
+                      count, so it takes no --target, --set, --params, --profile, or --promise
+  --promise PROPERTY  declare that the target keeps the POSIX property PROPERTY between clients,
+                      repeatable; the run takes it as promised where the target's mount is of
+                      class other, so a violation fails the run; a job file carries its site's
+                      declaration instead
+  --profile NAME      a run profile; quick sets duration_s to 30 unless it defaults to null, and
+                      events to 1, each only when the scenario has it and neither --set nor
+                      --params sets it
+  --out DIR           where rank 0 writes <run_id>.json (default: ./prism-out)
+  --json              print the record, or an error, as JSON
 
 Variables: PRISM_RANK and PRISM_WORLD_SIZE (default: unset) set this rank and the world size under
 any launcher. PRISM_RDZV (default: unset) is where rank 0 listens, as host:port or [addr]:port.

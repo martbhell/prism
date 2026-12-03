@@ -44,6 +44,7 @@ from prism_bench.errors import (
     model_error,
     validation_details,
 )
+from prism_bench.properties import Property
 from prism_bench.scenarios import REGISTRY, load_scenario
 from prism_bench.source import read_shipped
 
@@ -286,7 +287,19 @@ def _add_run(commands: "Commands") -> None:
         type=_json_object,
         metavar="FILE",
         help="a job file, which sets the scenario, its params, the target, and the "
-        "rank count, so it takes no --target, --set, --params, or --profile",
+        "rank count, so it takes no --target, --set, --params, --profile, or "
+        "--promise",
+    )
+    run.add_argument(
+        "--promise",
+        action="append",
+        default=[],
+        choices=get_args(Property),
+        metavar="PROPERTY",
+        help="declare that the target keeps the POSIX property PROPERTY between "
+        "clients, repeatable; the run takes it as promised where the target's mount "
+        "is of class other, so a violation fails the run; a job file carries its "
+        "site's declaration instead",
     )
     _add_profile(run, "when the scenario has it and neither --set nor --params sets it")
     run.add_argument(
@@ -1163,15 +1176,24 @@ def _run(args: argparse.Namespace) -> int:
         if args.profile is not None:
             model = load_scenario(args.scenario).Params
             params |= profile_params(model, params, args.profile)
-        return run_job(args.scenario, args.target, params, out, as_json=args.json)
+        return run_job(
+            args.scenario,
+            args.target,
+            params,
+            out,
+            as_json=args.json,
+            declared=args.promise,
+        )
     if (
         args.target is not None
         or args.set
         or args.params is not None
         or args.profile is not None
+        or args.promise
     ):
         raise UsageError(
-            ErrorKind.USAGE, "--job takes no --target, --set, --params, or --profile"
+            ErrorKind.USAGE,
+            "--job takes no --target, --set, --params, --profile, or --promise",
         )
     job = validate_model(JobSpec, args.job, "job")
     if job.scenario != args.scenario:

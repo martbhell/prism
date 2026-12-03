@@ -292,11 +292,41 @@
     },
     "MountSpec": {
       "additionalProperties": false,
-      "description": "A mount at `path`, with the facts the site declares about it.\n`server_cache_bytes` is the server cache size from the vendor's spec, which\nPRISM never measures because a tenant cannot read the filer's counters, and\n`qos_cap_bps` is the throughput cap the storage enforces, in bytes per second,\nfinite and above 0. Unknown fields fail validation.",
+      "description": "A mount at `path`, with the facts the site declares about it.\n`server_cache_bytes` is the server cache size from the vendor's spec, which\nPRISM never measures because a tenant cannot read the filer's counters, and\n`qos_cap_bps` is the throughput cap the storage enforces, in bytes per second,\nfinite and above 0. `promises` names the POSIX properties that the site declares\nthis mount keeps between clients. A run takes them as promised only where the\nmount's filesystem type is of class `other`, whose promise table is empty\n(`coord.PROMISES`), so a declared property that the storage breaks fails the\nrun. Unknown fields fail validation.",
       "properties": {
         "path": {
           "title": "Path",
           "type": "string"
+        },
+        "promises": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "close_to_open",
+                  "rename_exclusive",
+                  "fcntl_exclusion",
+                  "flock_exclusion",
+                  "excl_create",
+                  "atomic_replace",
+                  "no_estale",
+                  "append_atomic",
+                  "visible_within_timeout",
+                  "inplace_atomic",
+                  "link_exclusive",
+                  "write_visible"
+                ],
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Promises"
         },
         "qos_cap_bps": {
           "anyOf": [

@@ -11,6 +11,7 @@ from typing import Annotated, Any, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, field_validator
 
+from prism_bench.properties import Property
 from prism_bench.units import PositiveBps, PositiveSeconds, Seconds
 
 
@@ -50,7 +51,9 @@ class JobSpec(BaseModel):
     Each target may hold `${VAR}` references, which each rank expands from its own
     environment. `cache_drop` is the site profile's argv that one rank of each node
     runs before each phase that any rank on that node runs `cold`, None without a
-    site. Unknown fields fail validation."""
+    site. `promises` holds the POSIX properties that the site profile declares for
+    every target of the job, the victim's and the neighbor's, in the `promises` of
+    their mounts, None when it declares none. Unknown fields fail validation."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -62,6 +65,7 @@ class JobSpec(BaseModel):
     repeat_index: int
     neighbor: NeighborSpec | None = None
     cache_drop: Annotated[list[str], Field(min_length=1)] | None = None
+    promises: Annotated[list[Property], Field(min_length=1)] | None = None
     anchor: Literal["start", "end"] | None = None
 
 

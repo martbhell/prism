@@ -129,6 +129,7 @@ def test_effective_options_need_every_node() -> None:
         "cpu_models": ["Xeon"],
         "cpus": [112],
         "mem_total_bytes": [2**40],
+        "declared_promises": [],
     }
     blind = mounted(run(3, None), [None]).model_copy(update={"node_facts": None})
     alone = build_disclosure([b]).systems[0].effective_options
@@ -324,3 +325,20 @@ def test_out_writes_disclosure(
     page = (tmp_path / "evidence.html").read_text()
     assert '<a href="#disclosure">Disclosure</a>' in page
     assert "<td>idle</td><td>client_idle true 2, false 1, unknown 11</td>" in page
+
+
+def test_a_system_names_the_promises_its_records_took_as_declared() -> None:
+    """The system lists each property that any of its records took as declared, in
+    the order of `Property`, and the text names them under the system."""
+    a = mounted(run(1, None), [None]).model_copy(
+        update={"declared_promises": ["flock_exclusion", "close_to_open"]}
+    )
+    b = mounted(run(2, None), [None])
+    disclosure = build_disclosure([a, b])
+    (system,) = disclosure.systems
+    assert system.declared_promises == ["close_to_open", "flock_exclusion"]
+    assert ("", "declared promises close_to_open, flock_exclusion") in text_rows(
+        disclosure
+    )
+    (plain,) = build_disclosure([b]).systems
+    assert plain.declared_promises == []
