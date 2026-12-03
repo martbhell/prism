@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Added
+
+- A site mount gains `promises`, the POSIX properties that the site declares the mount keeps between clients. `plan expand --site` copies into each `job.json` the properties that every target of the job declares, and a run takes them as promised on each mount of class `other`, such as `virtiofs` or `gpfs`, so a declared property that the storage breaks fails the run. A declaration changes nothing on a `local`, `nfs`, or `lustre` mount, and no job id. `prism run --promise PROPERTY` declares the same for a run without a job file. Records gain `declared_promises`, and the disclosure of `prism report` lists them under each system ([docs/posix-semantics.md](docs/posix-semantics.md#what-each-mount-class-promises), `test_a_declared_promise_holds_only_on_a_mount_of_class_other` and `test_a_declared_promise_fails_the_run_that_breaks_it` in `tests/unit/test_promises.py`, `test_a_sites_declared_promises_reach_each_job_and_change_no_job_id` in `tests/unit/test_plan_expand.py`, `test_run_promise_declares_for_a_run_without_a_job_file` in `tests/unit/test_cli_run.py`, and `test_a_system_names_the_promises_its_records_took_as_declared` in `tests/unit/test_disclosure.py`).
+
 ## 0.1.0 - 2026-12-02
 
 ### Added

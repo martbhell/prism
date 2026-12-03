@@ -57,9 +57,9 @@ class Floor:
 # src/prism_bench/stats.py:92: a rank's latency p50 needs 2 samples, so a phase of
 # one op per rank has no per-rank median and its rate is one op's time.
 OP_SAMPLES = Floor(2, "src/prism_bench/stats.py:92", "p50 needs 2")
-# src/prism_bench/record.py:1548: the ranks split a `total` param, so a share under one
+# src/prism_bench/record.py:1531: the ranks split a `total` param, so a share under one
 # unit leaves some rank with none of the work.
-UNIT_SHARE = Floor(1, "src/prism_bench/record.py:1548", "which its ranks split")
+UNIT_SHARE = Floor(1, "src/prism_bench/record.py:1531", "which its ranks split")
 # src/prism_bench/summary.py:230: an op that moves less is bound by the cost of each
 # op more than by bandwidth, so a byte rate measures per-op cost.
 OP_BYTES = Floor(IOPS_OP_BYTES, "src/prism_bench/summary.py:230", "IOPS_OP_BYTES")

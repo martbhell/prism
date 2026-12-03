@@ -28,7 +28,7 @@ $ prism list --json | jq -c '.scenarios[0] | keys'
 $ prism describe selftest.sleep --json | jq -c '.phases'
 [{"name":"sleep","kind":"measured","cache":"as-is","iterations":1000,"stonewall_ns":null,"window":null,"aligned_start":false,"ops_vary":false}]
 $ prism schema record | jq -c '.properties | keys'
-["cache","client_idle","client_idle_use","cpu_policy_lead_ns","data_pattern","deferred_ns","durability","error","failed_phase","findings_complete","finished_at","io_mode","job_id","neighbor","neighbor_version","node_facts","params","phases","prepare_ns","ranks","run_id","scenario","scenario_version","schema_version","semantics","setup_ns","side_files","started_at","status","target","target_list","targets","teardown","teardown_ns","timing","tool","verify_ns","workload","writeback_errors"]
+["cache","client_idle","client_idle_use","cpu_policy_lead_ns","data_pattern","declared_promises","deferred_ns","durability","error","failed_phase","findings_complete","finished_at","io_mode","job_id","neighbor","neighbor_version","node_facts","params","phases","prepare_ns","ranks","run_id","scenario","scenario_version","schema_version","semantics","setup_ns","side_files","started_at","status","target","target_list","targets","teardown","teardown_ns","timing","tool","verify_ns","workload","writeback_errors"]
 $ prism list --bogus --json; echo rc=$?
 {"error": {"kind": "usage", "message": "unrecognized arguments: --bogus", "rank": null, "details": []}}
 rc=2

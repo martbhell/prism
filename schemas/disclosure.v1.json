@@ -66,7 +66,7 @@
     },
     "SystemFacts": {
       "additionalProperties": false,
-      "description": "One storage system, the records' targets that share one mount source.\n`mount_options` holds the mount options that every target and every node that\nresolved the mount shares. `effective_options` holds the effective NFS options\nthat every node of every record shares, None unless every node of every record\nrecorded them. `options_differ` names each option of either map that some\ntarget or node that recorded the map holds with another value or not at all.\n`nodes` counts the distinct hosts of the records with a target there, and the\nclient facts are the distinct values their nodes reported, empty when none\ndid, so a record with a target list gives each of its systems all its nodes.",
+      "description": "One storage system, the records' targets that share one mount source.\n`mount_options` holds the mount options that every target and every node that\nresolved the mount shares. `effective_options` holds the effective NFS options\nthat every node of every record shares, None unless every node of every record\nrecorded them. `options_differ` names each option of either map that some\ntarget or node that recorded the map holds with another value or not at all.\n`nodes` counts the distinct hosts of the records with a target there, and the\nclient facts are the distinct values their nodes reported, empty when none\ndid, so a record with a target list gives each of its systems all its nodes.\n`declared_promises` holds each property that a record with a target there took\nas declared (`RunRecord.declared_promises`), in the order of `Property`, so a\nreader can tell a promise the site declared from one of the mount class.",
       "properties": {
         "cpu_models": {
           "items": {
@@ -80,6 +80,28 @@
             "type": "integer"
           },
           "title": "Cpus",
+          "type": "array"
+        },
+        "declared_promises": {
+          "default": [],
+          "items": {
+            "enum": [
+              "close_to_open",
+              "rename_exclusive",
+              "fcntl_exclusion",
+              "flock_exclusion",
+              "excl_create",
+              "atomic_replace",
+              "no_estale",
+              "append_atomic",
+              "visible_within_timeout",
+              "inplace_atomic",
+              "link_exclusive",
+              "write_visible"
+            ],
+            "type": "string"
+          },
+          "title": "Declared Promises",
           "type": "array"
         },
         "effective_options": {

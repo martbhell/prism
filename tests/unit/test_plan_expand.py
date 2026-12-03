@@ -760,3 +760,44 @@ def test_quick_profile_params(
     model: type[BaseModel], explicit: set[str], added: dict[str, int]
 ) -> None:
     assert profile_params(model, explicit, "quick") == added
+
+
+def test_a_sites_declared_promises_reach_each_job_and_change_no_job_id() -> None:
+    """Each job carries the properties that the site declares for every one of its
+    targets, in the order of `Property`, and none when one target declares none.
+    The declaration is a fact of the site, so it changes no job id."""
+    doc = {
+        "schema": "prism.plan/v1",
+        "name": "t",
+        "intent": "t",
+        "targets": {"a": "/mnt/a", "b": "/mnt/b"},
+        "jobs": [
+            {"name": "one", "scenario": "metadata.create", "target": "a", "ranks": 1},
+            {
+                "name": "both",
+                "scenario": "metadata.create",
+                "target": ["a", "b"],
+                "ranks": 2,
+            },
+        ],
+    }
+    both = QualificationPlan.model_validate(doc)
+    declare = ["flock_exclusion", "close_to_open"]
+
+    def site(b: dict[str, Any]) -> SiteProfile:
+        base = LOCAL.model_dump(mode="json", by_alias=True)
+        base["mounts"] = {"a": {"path": "/x/a", "promises": declare}, "b": b}
+        base["launch"]["ranks_per_node"] = 1
+        return SiteProfile.model_validate(base)
+
+    partly = expand(both, site({"path": "/x/b"}))
+    fully = expand(both, site({"path": "/x/b", "promises": ["close_to_open"]}))
+    assert [(j, s.promises) for j, _, s in partly] == [
+        ("one", ["close_to_open", "flock_exclusion"]),
+        ("both", None),
+    ]
+    assert [(j, s.promises) for j, _, s in fully] == [
+        ("one", ["close_to_open", "flock_exclusion"]),
+        ("both", ["close_to_open"]),
+    ]
+    assert [s.job_id for _, _, s in partly] == [s.job_id for _, _, s in expand(both)]

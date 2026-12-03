@@ -139,6 +139,33 @@ def test_a_file_held_open_through_a_rename_takes_the_nfs_atomic_replace(
     assert prism_bench.runner.common_promises(mounts, held_open=True) == expected
 
 
+DECLARED: frozenset[Property] = frozenset(
+    {"atomic_replace", "close_to_open", "fcntl_exclusion", "flock_exclusion"}
+)
+
+
+@pytest.mark.parametrize(
+    ("mounts", "expected"),
+    [
+        pytest.param([("virtiofs", {})], DECLARED, id="other"),
+        pytest.param([("virtiofs", {}), ("fuse.sshfs", {})], DECLARED, id="both-other"),
+        # A declaration adds nothing to a class whose promises have sources.
+        pytest.param([("nfs4", {"nocto": ""})], NFS - {"close_to_open"}, id="nfs"),
+        pytest.param([("virtiofs", {}), ("lustre", {})], LUSTRE, id="other-and-lustre"),
+        pytest.param([("ext4", {})], LOCAL, id="local"),
+    ],
+)
+def test_a_declared_promise_holds_only_on_a_mount_of_class_other(
+    mounts: list[Mount], expected: frozenset[Property]
+) -> None:
+    """A mount of class `other` promises what the site declares and nothing else,
+    and a mount of another class promises its row whatever the site declares."""
+    got = prism_bench.runner.common_promises(mounts, declared=DECLARED)
+    assert got == expected
+    held = prism_bench.runner.common_promises([("virtiofs", {})], True, DECLARED)
+    assert held == DECLARED
+
+
 class Toy:
     """One measured phase `read` of one empty op on every rank, and a setup, a
     verify, and a teardown that do nothing, which each test's subclass changes."""
@@ -630,3 +657,41 @@ def test_a_scenarios_own_unpromised_judgment_stands(
         None,
         [("atomic_replace", False, checked, 2)],
     )
+
+
+def test_a_declared_promise_fails_the_run_that_breaks_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Both ranks mount virtiofs, which promises nothing by its class. The job
+    carries the site's declared `atomic_replace`, so rank 1's violation fails the
+    run, the record names the declaration, and the same run without it passes."""
+    rank_mounts(monkeypatch, ("virtiofs", {}), ("virtiofs", {}))
+
+    def job(root: Path, promises: list[Property] | None) -> JobSpec:
+        root.mkdir()
+        return JobSpec(
+            job_id="0123456789ab",
+            scenario=Breaks.name,
+            params={},
+            target=str(root),
+            ranks=2,
+            repeat_index=0,
+            promises=promises,
+        )
+
+    declared = job(tmp_path / "declared", ["atomic_replace"])
+    codes, record = run(tmp_path / "declared", monkeypatch, Breaks, 2, declared)
+    plain = job(tmp_path / "plain", None)
+    plain_codes, plain_record = run(tmp_path / "plain", monkeypatch, Breaks, 2, plain)
+    assert (codes, record["error"]["kind"], _checks(record)) == (
+        {0: 4, 1: 4},
+        "verify_mismatch",
+        [("atomic_replace", True, 1, 1)],
+    )
+    assert record["declared_promises"] == ["atomic_replace"]
+    assert (plain_codes, plain_record["status"], _checks(plain_record)) == (
+        {0: 0, 1: 0},
+        "ok",
+        [("atomic_replace", False, 1, 1)],
+    )
+    assert plain_record["declared_promises"] is None

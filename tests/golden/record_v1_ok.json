@@ -887,6 +887,7 @@
     }
   ],
   "semantics": [],
+  "declared_promises": null,
   "client_idle": null,
   "client_idle_use": null,
   "node_facts": [

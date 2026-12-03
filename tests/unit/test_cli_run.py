@@ -202,14 +202,26 @@ def test_describe_shows_the_workload_of_the_defaults() -> None:
         pytest.param(
             ["selftest.sleep", "--job", "job.json", "--set", "ops=5"],
             "usage",
-            "--job takes no --target, --set, --params, or --profile",
+            "--job takes no --target, --set, --params, --profile, or --promise",
             id="job_with_set",
         ),
         pytest.param(
             ["selftest.sleep", "--job", "job.json", "--profile", "quick"],
             "usage",
-            "--job takes no --target, --set, --params, or --profile",
+            "--job takes no --target, --set, --params, --profile, or --promise",
             id="job_with_profile",
+        ),
+        pytest.param(
+            ["selftest.sleep", "--job", "job.json", "--promise", "close_to_open"],
+            "usage",
+            "--job takes no --target, --set, --params, --profile, or --promise",
+            id="job_with_promise",
+        ),
+        pytest.param(
+            ["selftest.sleep", "--target", "target", "--promise", "posix"],
+            "usage",
+            "argument --promise: invalid choice: 'posix'",
+            id="unknown_promise",
         ),
         pytest.param(
             ["selftest.sleep", "--target", "target", "--profile", "slow"],
@@ -226,7 +238,7 @@ def test_describe_shows_the_workload_of_the_defaults() -> None:
         pytest.param(
             ["selftest.sleep", "--job", "job.json", "--target", "target"],
             "usage",
-            "--job takes no --target, --set, --params, or --profile",
+            "--job takes no --target, --set, --params, --profile, or --promise",
             id="job_with_target",
         ),
         pytest.param(
@@ -991,6 +1003,22 @@ def test_run_json_prints_the_record(
     assert path.name == f"{printed['run_id']}.json"
     assert (printed["params"]["ops"], printed["params"]["bytes_per_op"]) == (3, 4096)
     assert (printed["status"], printed["phases"][-1]["ops"]) == ("ok", 3)
+
+
+def test_run_promise_declares_for_a_run_without_a_job_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The record keeps the `--promise` flags in the order of `Property`, and a
+    run without them keeps none."""
+    run_on_fake_clock(monkeypatch)
+    argv = ["run", "selftest.sleep", "--target", str(tmp_path), "--set", "ops=1"]
+    argv += ["--out", str(tmp_path / "out"), "--json"]
+    flags = ["--promise", "flock_exclusion", "--promise", "close_to_open"]
+    assert main([*argv, *flags]) == 0
+    declared = json.loads(capsys.readouterr().out)["declared_promises"]
+    assert main(argv) == 0
+    plain = json.loads(capsys.readouterr().out)["declared_promises"]
+    assert (declared, plain) == (["close_to_open", "flock_exclusion"], None)
 
 
 @pytest.mark.parametrize("flag", ["--params", "--job"])

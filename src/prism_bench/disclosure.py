@@ -8,11 +8,11 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
-from typing import Final, Literal
+from typing import Final, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from prism_bench.record import RunRecord
+from prism_bench.record import Property, RunRecord
 from prism_bench.scenarios.coord import MountClass, mount_class
 from prism_bench.units import format_exact_size
 
@@ -47,7 +47,10 @@ class SystemFacts(_Model):
     target or node that recorded the map holds with another value or not at all.
     `nodes` counts the distinct hosts of the records with a target there, and the
     client facts are the distinct values their nodes reported, empty when none
-    did, so a record with a target list gives each of its systems all its nodes."""
+    did, so a record with a target list gives each of its systems all its nodes.
+    `declared_promises` holds each property that a record with a target there took
+    as declared (`RunRecord.declared_promises`), in the order of `Property`, so a
+    reader can tell a promise the site declared from one of the mount class."""
 
     source: str
     fs_type: str
@@ -60,6 +63,7 @@ class SystemFacts(_Model):
     cpu_models: list[str]
     cpus: list[int]
     mem_total_bytes: list[int]
+    declared_promises: list[Property] = []
 
 
 class Overlap(_Model):
@@ -170,8 +174,12 @@ def text_rows(d: Disclosure) -> list[tuple[str, str]]:
             f"cpus {_words(s.cpus)}",
             f"memory {_words(map(format_exact_size, s.mem_total_bytes))}",
         ]
+        # Only a system with a declaration gets the row, so every other report
+        # keeps its lines.
+        declared = [("", f"declared promises {', '.join(s.declared_promises)}")]
         rows += [
             ("system", f"{s.source} {s.fs_type} ({s.mount_class})"),
+            *(declared if s.declared_promises else []),
             ("", f"mount options {_options(s.mount_options)}"),
             ("", f"effective options {effective}"),
             ("", f"options that differ {', '.join(s.options_differ) or 'none'}"),
@@ -223,6 +231,11 @@ def _system(source: str, on: Sequence[tuple[RunRecord, int]]) -> SystemFacts:
         nodes=len({h for r, _ in on for h in r.ranks.nodes}),
         kernels=sorted({f.kernel for f in facts if f.kernel}),
         cpu_models=sorted({f.cpu_model for f in facts if f.cpu_model}),
+        declared_promises=[
+            p
+            for p in get_args(Property)
+            if any(p in (r.declared_promises or ()) for r, _ in on)
+        ],
         cpus=sorted({f.cpus for f in facts if f.cpus}),
         mem_total_bytes=sorted({f.mem_total_bytes for f in facts if f.mem_total_bytes}),
     )

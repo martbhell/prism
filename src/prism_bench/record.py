@@ -36,6 +36,7 @@ import prism_bench
 from prism_bench.errors import ErrorKind
 from prism_bench.measure import SpanKind
 from prism_bench.plan.model import NeighborSpec
+from prism_bench.properties import Property as Property  # noqa: PLC0414, re-export
 from prism_bench.source import source_digest
 from prism_bench.stats import (
     FIO_TOP_BIN_EDGE_NS,
@@ -1373,24 +1374,6 @@ class PhaseRecord(_Model):
         )
 
 
-Property = Literal[
-    "close_to_open",
-    "rename_exclusive",
-    "fcntl_exclusion",
-    "flock_exclusion",
-    "excl_create",
-    "atomic_replace",
-    "no_estale",
-    "append_atomic",
-    "visible_within_timeout",
-    "inplace_atomic",
-    "link_exclusive",
-    "write_visible",
-]
-"""The POSIX properties the `coord.*` and `swarm.*` scenarios check, defined in
-docs/posix-semantics.md."""
-
-
 class SemanticsCheck(_Model):
     """One POSIX property judged over a run. `checked` counts the events the check
     judged, `violations` the ones that broke the property, `timed_out` the ones
@@ -1676,6 +1659,12 @@ its files repeat data."""
     )
     phases: list[PhaseRecord]
     semantics: list[SemanticsCheck] = []
+    declared_promises: list[Property] | None = Field(
+        default=None,
+        description="""The properties declared for every target of the run, by the
+`promises` of the site's mounts through the job file or by `prism run --promise`, which
+the run took as promised on each mount of class `other`. None when none was declared.""",
+    )
     client_idle: bool | None = None
     client_idle_use: list[ClientIdleUse] | None = None
     node_facts: list[NodeFacts] | None = None

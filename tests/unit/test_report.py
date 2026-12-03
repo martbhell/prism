@@ -601,6 +601,7 @@ def test_json_document(capsys: pytest.CaptureFixture[str]) -> None:
                     "cpu_models": [],
                     "cpus": [],
                     "mem_total_bytes": [],
+                    "declared_promises": [],
                 }
             ],
             "schedule": [],
@@ -629,6 +630,9 @@ def test_older_v1_report_validates() -> None:
         "window": None,
         "open_from_ns": None,
     }
+    # A document printed before systems held `declared_promises` reads it as empty.
+    for system in doc["disclosure"]["systems"]:
+        system["declared_promises"] = []
     assert printed == doc
 
 

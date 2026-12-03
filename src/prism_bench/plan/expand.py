@@ -15,7 +15,7 @@ import math
 from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from fractions import Fraction
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, NamedTuple
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, get_args
 
 from pydantic import BaseModel, ValidationError
 from pydantic_core import ErrorDetails
@@ -40,6 +40,7 @@ from prism_bench.plan.model import (
     PlanJob,
     QualificationPlan,
 )
+from prism_bench.properties import Property
 from prism_bench.scenarios import REGISTRY, load_scenario
 from prism_bench.scenarios.think import think_cv, think_mean_ns, think_words
 
@@ -871,6 +872,7 @@ def _anchor_job(
             ranks=anchor.ranks,
             repeat_index=0,
             cache_drop=None if site is None else site.cache_drop,
+            promises=_declared(site, anchor.target, None),
             anchor=at,
         ),
     )
@@ -954,6 +956,7 @@ def _passes(
                     repeat_index=r,
                     neighbor=_resolved(paths, _capped(site, neighbor, target)),
                     cache_drop=None if site is None else site.cache_drop,
+                    promises=_declared(site, target, neighbor),
                 ),
             )
             for params, ranks in cells
@@ -976,6 +979,28 @@ def _resolved(
     if neighbor is None or neighbor.target is None:
         return neighbor
     return neighbor.model_copy(update={"target": _resolve(paths, neighbor.target)})
+
+
+def _declared(
+    site: SiteProfile | None, target: str | list[str], neighbor: NeighborSpec | None
+) -> list[Property] | None:
+    """Return the properties that `site` declares, in the `promises` of its mounts,
+    for every plan target name of `target` and of `neighbor`'s own targets, in the
+    order of `Property`, or None when no property is declared for all of them. A
+    property between two clients depends on both mounts, so one target without it
+    takes it from the job."""
+    if site is None:
+        return None
+    names = [*_names(target)]
+    if neighbor is not None and neighbor.target is not None:
+        names += _names(neighbor.target)
+    mounts = [site.mount(name) for name in names]
+    common = [
+        p
+        for p in get_args(Property)
+        if all(m is not None and p in (m.promises or ()) for m in mounts)
+    ]
+    return common or None
 
 
 def _capped(

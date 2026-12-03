@@ -325,21 +325,24 @@ def rank_layout(rank: RankContext, job: JobSpec | None) -> Slot:
 
 
 def common_promises(
-    mounts: Collection[Mount], held_open: bool = False
+    mounts: Collection[Mount],
+    held_open: bool = False,
+    declared: Collection[Property] = (),
 ) -> frozenset[Property]:
     """Return the properties that `coord.promised` gives every `Mount` of `mounts`, each
     distinct mount of the job's ranks once, with `held_open`, which the runner hands
     each rank's scenario as `RunContext.promises` without it. Whether a property holds
     between two clients depends on both mounts, as mount.lustre(8) keeps `flock`
     coherent only among clients that all mount with it, so one client's mount that lacks
-    a promise takes it from the run."""
+    a promise takes it from the run. `declared` holds the properties that the site
+    declares for the job's targets, which a mount of class `other` promises."""
     # coord imports the runner through workers.
     from prism_bench.scenarios.coord import promised
 
     return frozenset(
         p
         for p in get_args(Property)
-        if all(promised(p, fs, options, held_open) for fs, options in mounts)
+        if all(promised(p, fs, options, held_open, declared) for fs, options in mounts)
     )
 
 
@@ -2262,6 +2265,7 @@ class _JobLayout(NamedTuple):
     my_params: BaseModel
     nb_phase: PhaseSpec | None
     drop_hook: list[str] | None
+    declared: frozenset[Property]
     node_name: str | None
     policy_lead_ns: int | None
 
@@ -2372,7 +2376,7 @@ class _JobLayout(NamedTuple):
         # The record keeps one check per property for the whole job, so every
         # group's promises come from every job rank's mount.
         mounts = tuple((fs_type, options) for fs_type, options in placed)
-        promises = common_promises(mounts)
+        promises = common_promises(mounts, declared=self.declared)
         unpromised = getattr(self.mine, "unpromised", None)
         if unpromised is not None:
             promises -= unpromised(self.my_params, group, mounts, promises)
@@ -2386,6 +2390,7 @@ class _JobLayout(NamedTuple):
             promises,
             mounts,
             self.mine.name in PER_RANK_SCENARIOS,
+            self.declared,
             _custody=custody,
             cursor=cursor,
         )
@@ -2397,9 +2402,11 @@ def _job_layout(
     params_input: Mapping[str, Any],
     environ: Mapping[str, str],
     job: JobSpec | None,
+    declared: Collection[Property] = (),
 ) -> _JobLayout:
-    """Return this rank's layout of the job. Raises every error `run_job` raises
-    before any rank connects."""
+    """Return this rank's layout of the job, with the declared promises of `job`,
+    or `declared` without one. Raises every error `run_job` raises before any rank
+    connects."""
     scenario = load_scenario(scenario_name)()
     given = {"params": params_input}
     if job is not None:
@@ -2444,6 +2451,7 @@ def _job_layout(
         my_params=my_params,
         nb_phase=nb_phase,
         drop_hook=None if job is None else job.cache_drop,
+        declared=frozenset(declared if job is None else job.promises or ()),
         node_name=environ.get(SCHEDULER_NODE_VAR) or None,
         policy_lead_ns=_policy_lead_ns(environ),
     )
@@ -4619,6 +4627,8 @@ def _record(
             for p in phases
         ],
         semantics=semantics,
+        declared_promises=[p for p in get_args(Property) if p in layout.declared]
+        or None,
         client_idle=False if idle_use else None if "unknown" in idles else True,
         client_idle_use=idle_use,
         node_facts=[NodeFacts.model_validate(f) for f in run.facts or [] if f],
@@ -4790,10 +4800,13 @@ def run_job(
     prepare_cache: PrepareCache = prepare,
     as_json: bool = False,
     job: JobSpec | None = None,
+    declared: Collection[Property] = (),
 ) -> int:
     """Run scenario `scenario_name` with `params_input` against `target` on this rank,
     under docs/timing-protocol.md, and return the exit code. Every rank calls it, with
-    the `job` file the arguments came from when there is one. Rank 0 writes the record
+    the `job` file the arguments came from when there is one. Without one, `declared`
+    holds the properties that every rank's `--promise` flags declare for the target,
+    which a mount of class `other` promises, as `JobSpec.promises` does with one. Rank 0 writes the record
     to `<out_dir>/<run_id>.json`. After teardown, `Comm.finish`, and workdir removal,
     rank 0 prints the record as JSON when `as_json` is set, else its path if written
     and one row per phase. If stdout fails, rank 0 keeps a nonzero run exit code
@@ -4893,7 +4906,7 @@ def run_job(
     teardown remains. SIGKILL, such as a scheduler's after its kill grace, still
     ends the process at once.
     """
-    layout = _job_layout(scenario_name, target, params_input, environ, job)
+    layout = _job_layout(scenario_name, target, params_input, environ, job, declared)
     # Read before setup on every world size, as a larger world's join reads it, so
     # a bad value never fails a world of one after its run.
     wait_s = finish_timeout_s()

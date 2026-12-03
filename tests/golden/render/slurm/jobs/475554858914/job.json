@@ -11,6 +11,7 @@
     "ops": 10,
     "sleep_ns": 1000000
   },
+  "promises": null,
   "ranks": 16,
   "repeat_index": 0,
   "scenario": "selftest.sleep",

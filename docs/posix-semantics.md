@@ -65,6 +65,17 @@ A `coord.*` or `swarm.*` job on more than one node exits 2 with kind `context_co
 | `link_exclusive` | yes | no | no | no |
 | `write_visible` | yes | no | no | no |
 
+PRISM has no source for what a type of class `other` keeps, such as `virtiofs`, whose guarantees are those of the filesystem behind it, so its column is empty. A site that knows its storage can declare the properties a mount keeps, in the `promises` of that mount in the site profile ([site-profiles.md](site-profiles.md)):
+
+```yaml
+mounts:
+  shared:
+    path: /mnt/shared/prism
+    promises: [close_to_open, fcntl_exclusion, flock_exclusion, atomic_replace]
+```
+
+`plan expand --site` copies into each `job.json` the properties that every target of the job declares, and a run from that job file takes them as promised on each mount of class `other`, so a declared property that the storage breaks fails the run. A declaration changes nothing on a `local`, `nfs`, or `lustre` mount, whose promises rest on the sources below, and nothing for a property that one rank's mount does not promise. A run without a job file takes the properties that `prism run --promise PROPERTY` names, once per property, the same way. Start every rank with the same flags, as with `--set`. The record holds the declaration in `declared_promises`, and the disclosure of `prism report` lists it under the system as `declared promises`, so a reader can tell a promise that the site declared from one of the table. The `prism remote site` interview asks about no fact of a mount but its path, so add `promises` to the site file by hand, as `server_cache_bytes` and `qos_cap_bps`.
+
 Each promise rests on the sources that its cell below names, and the bullets after the table cite each source. An empty cell is a property the class does not promise.
 
 | property | `local` | `nfs` | `lustre` |

@@ -34,6 +34,7 @@ from prism_bench.errors import (
     load_yaml,
     validation_details,
 )
+from prism_bench.properties import Property
 from prism_bench.units import PositiveBps
 
 Scheduler = Literal["local", "slurm"]
@@ -92,13 +93,18 @@ class MountSpec(BaseModel):
     `server_cache_bytes` is the server cache size from the vendor's spec, which
     PRISM never measures because a tenant cannot read the filer's counters, and
     `qos_cap_bps` is the throughput cap the storage enforces, in bytes per second,
-    finite and above 0. Unknown fields fail validation."""
+    finite and above 0. `promises` names the POSIX properties that the site declares
+    this mount keeps between clients. A run takes them as promised only where the
+    mount's filesystem type is of class `other`, whose promise table is empty
+    (`coord.PROMISES`), so a declared property that the storage breaks fails the
+    run. Unknown fields fail validation."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     path: str
     server_cache_bytes: NonNegativeInt | None = None
     qos_cap_bps: PositiveBps | None = None
+    promises: Annotated[list[Property], Field(min_length=1)] | None = None
 
 
 class LaunchSpec(BaseModel):

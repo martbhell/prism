@@ -728,7 +728,9 @@ class RunContext:
     all of them promise (`runner.common_promises`), less what the scenario's optional
     `unpromised` returns for this rank (`runner._JobLayout.context`), which
     `verdict.fold` and `verdict.outcome` read for a property unless a mark of `witness`
-    decides it (`verdict.Kind`). Both are empty unless the caller passes them. `step`
+    decides it (`verdict.Kind`). Both are empty unless the caller passes them, and so
+    is `declared`, the properties the site declares for the job's targets
+    (`JobSpec.promises`), which a mount of class `other` promises. `step`
     refuses to run when `per_rank` is True, as the runner sets it for a scenario
     of `runner.PER_RANK_SCENARIOS`. `shared` holds what the runner gathered of
     every rank's `exchange` share, in rank order, with None for a rank whose
@@ -746,6 +748,7 @@ class RunContext:
     promises: frozenset[Property] = frozenset()
     mounts: tuple[Mount, ...] = ()
     per_rank: bool = False
+    declared: frozenset[Property] = frozenset()
     deferred_fds: list[int] = field(default_factory=list, init=False, repr=False)
     deferred_calls: list[Callable[[], None]] = field(
         default_factory=list, init=False, repr=False
@@ -1179,7 +1182,7 @@ def held_open_unpromised(ctx: RunContext, prop: Property) -> bool:
     from prism_bench.runner import common_promises
 
     return prop in ctx.promises and prop not in common_promises(
-        ctx.mounts, held_open=True
+        ctx.mounts, held_open=True, declared=ctx.declared
     )
 
 

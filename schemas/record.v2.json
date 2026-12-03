@@ -4492,6 +4492,36 @@
       "description": "How the run's file bytes were made: `seeded:<seed>` when a seed\nparam sets them, then `; distinct<=<n>` when the scenario recorded a bound on how\nmuch of that data repeats, and null when no seed param sets them. `n` bounds the\ndistinct bytes among the bytes that the phases count, up to per-file headers that\nname a device, as the benchmark page says, so storage that deduplicates or\ncompresses data can store and move that few, as docs/metrics.md says under `bytes`. `seeded:<seed>` alone makes no claim either way: a scenario that records\nno bound, a run that failed before its scenario learned the bound or could not stat the files that give it, and a record\nwritten before PRISM recorded it hold that form. Each benchmark page says whether\nits files repeat data.",
       "title": "Data Pattern"
     },
+    "declared_promises": {
+      "anyOf": [
+        {
+          "items": {
+            "enum": [
+              "close_to_open",
+              "rename_exclusive",
+              "fcntl_exclusion",
+              "flock_exclusion",
+              "excl_create",
+              "atomic_replace",
+              "no_estale",
+              "append_atomic",
+              "visible_within_timeout",
+              "inplace_atomic",
+              "link_exclusive",
+              "write_visible"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The properties declared for every target of the run, by the\n`promises` of the site's mounts through the job file or by `prism run --promise`, which\nthe run took as promised on each mount of class `other`. None when none was declared.",
+      "title": "Declared Promises"
+    },
     "deferred_ns": {
       "anyOf": [
         {

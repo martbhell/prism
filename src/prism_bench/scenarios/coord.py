@@ -250,6 +250,7 @@ def promised(
     fs_type: str,
     mount_options: Mapping[str, str],
     held_open: bool = False,
+    declared: Collection[Property] = (),
 ) -> bool:
     """Return whether a target of `fs_type` mounted with `mount_options`, the
     `TargetInfo.mount_options` map of option name to value, promises `prop`, for a
@@ -261,8 +262,15 @@ def promised(
     exclusions, and `local_lock=flock` or `local_lock=posix` drops only the
     `flock` or the `fcntl` one. A `lustre` mount keeps both lock exclusions only
     with `flock`, so `localflock`, `noflock`, or no lock option drops them.
+
+    A mount of class `other` promises each property of `declared`, the properties
+    that the site profile declares for the job's targets (`JobSpec.promises`),
+    because PRISM has no source for what such a filesystem keeps. `declared`
+    changes nothing for a mount of another class, whose promises have sources.
     """
     cls = mount_class(fs_type)
+    if cls == "other":
+        return prop in declared
     drop = _DROPPED_BY.get(cls)
     if held_open and prop in HELD_OPEN.get(cls, frozenset()):
         return False
@@ -689,7 +697,8 @@ def held_rename_unpromised(ctx: RunContext) -> bool:
     table gives it to every rank's mount, so the scenario's `unpromised` took it,
     as `coord.replace` and `swarm.board` do only where `renamed_while_open` holds."""
     return "atomic_replace" not in ctx.promises and all(
-        promised("atomic_replace", fs, options) for fs, options in ctx.mounts
+        promised("atomic_replace", fs, options, declared=ctx.declared)
+        for fs, options in ctx.mounts
     )
 
 
